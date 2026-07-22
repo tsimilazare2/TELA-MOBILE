@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../mesures/presentation/providers/commande_mesure_providers.dart';
+import '../../../mesures/presentation/providers/referentiel_providers.dart';
 import '../../domain/entities/commande.dart';
 import '../providers/commande_providers.dart';
 import '../widgets/commande_form.dart';
@@ -61,25 +63,32 @@ class _CommandesPageState extends ConsumerState<CommandesPage> {
           showDialog<void>(
             context: context,
             builder: (_) => CommandeFormDialog(
-              onSave: (
-                clientId,
-                clientNom,
-                typeCouture,
-                tissu,
-                prix,
-                dateLivraison,
-                description,
-              ) async {
+              onSave: (data) async {
                 final newCommande = createNewCommande(
-                  clientId: clientId,
-                  clientNom: clientNom,
-                  typeCouture: typeCouture,
-                  tissu: tissu,
-                  prix: prix,
-                  dateLivraisonPrevue: dateLivraison,
-                  description: description,
+                  clientId: data.clientId,
+                  clientNom: data.clientNom,
+                  typeCouture: data.typeCouture,
+                  tissu: data.tissu,
+                  prix: data.prix,
+                  dateLivraisonPrevue: data.dateLivraison,
+                  description: data.notes,
+                  genre: data.genre,
+                  categorie: data.categorie,
+                  couleur: data.couleur,
+                  quantite: data.quantite,
+                  avance: data.avance,
+                  photoPath: data.photoPath,
                 );
                 await ref.read(addCommandeProvider(newCommande).future);
+                // Les mesures sont stockées séparément de la commande.
+                await ref.read(
+                  saveCommandeMesuresProvider(
+                    SaveCommandeMesuresParams(
+                      commandeId: newCommande.id,
+                      valeurs: data.mesures,
+                    ),
+                  ).future,
+                );
               },
             ),
           );
@@ -134,30 +143,43 @@ class _CommandesPageState extends ConsumerState<CommandesPage> {
                 },
                 child: CommandeListTile(
                   commande: commande,
-                  onEdit: () {
+                  onEdit: () async {
+                    // Charge les mesures existantes pour pré-remplir
+                    // le formulaire avant ouverture.
+                    final initialMesures = await ref.read(
+                      commandeMesuresMapProvider(commande.id).future,
+                    );
+                    if (!context.mounted) return;
                     showDialog<void>(
                       context: context,
                       builder: (_) => CommandeFormDialog(
                         initialCommande: commande,
-                        onSave: (
-                          clientId,
-                          clientNom,
-                          typeCouture,
-                          tissu,
-                          prix,
-                          dateLivraison,
-                          description,
-                        ) async {
+                        initialMesures: initialMesures,
+                        onSave: (data) async {
                           final updated = commande.copyWith(
-                            clientId: clientId,
-                            clientNom: clientNom,
-                            typeCouture: typeCouture,
-                            tissu: tissu,
-                            prix: prix,
-                            dateLivraisonPrevue: dateLivraison,
-                            description: description,
+                            clientId: data.clientId,
+                            clientNom: data.clientNom,
+                            typeCouture: data.typeCouture,
+                            tissu: data.tissu,
+                            prix: data.prix,
+                            dateLivraisonPrevue: data.dateLivraison,
+                            description: data.notes,
+                            genre: data.genre,
+                            categorie: data.categorie,
+                            couleur: data.couleur,
+                            quantite: data.quantite,
+                            avance: data.avance,
+                            photoPath: data.photoPath,
                           );
                           await ref.read(updateCommandeProvider(updated).future);
+                          await ref.read(
+                            saveCommandeMesuresProvider(
+                              SaveCommandeMesuresParams(
+                                commandeId: commande.id,
+                                valeurs: data.mesures,
+                              ),
+                            ).future,
+                          );
                         },
                       ),
                     );
@@ -347,7 +369,7 @@ class CommandeListTile extends StatelessWidget {
   }
 }
 
-class CommandeDetailsDialog extends StatelessWidget {
+class CommandeDetailsDialog extends ConsumerWidget {
   final Commande commande;
 
   const CommandeDetailsDialog({
@@ -356,7 +378,10 @@ class CommandeDetailsDialog extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final mesuresAsync = ref.watch(commandeMesuresProvider(commande.id));
+    final definitionsAsync = ref.watch(mesureDefinitionsProvider);
+
     return AlertDialog(
       title: Text('Détails - ${commande.clientNom}'),
       content: SingleChildScrollView(
@@ -365,9 +390,18 @@ class CommandeDetailsDialog extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _DetailRow(label: 'Client:', value: commande.clientNom),
+            if (commande.genre.isNotEmpty)
+              _DetailRow(label: 'Genre:', value: commande.genre),
+            if (commande.categorie.isNotEmpty)
+              _DetailRow(label: 'Catégorie:', value: commande.categorie),
             _DetailRow(label: 'Type de couture:', value: commande.typeCouture),
             _DetailRow(label: 'Tissu:', value: commande.tissu),
+            if (commande.couleur.isNotEmpty)
+              _DetailRow(label: 'Couleur:', value: commande.couleur),
+            _DetailRow(label: 'Quantité:', value: '${commande.quantite}'),
             _DetailRow(label: 'Prix:', value: '${commande.prix} FCFA'),
+            _DetailRow(label: 'Avance:', value: '${commande.avance} FCFA'),
+            _DetailRow(label: 'Reste:', value: '${commande.reste} FCFA'),
             _DetailRow(label: 'Statut:', value: commande.statut.name),
             _DetailRow(label: 'Date de commande:', value: _formatDate(commande.date)),
             if (commande.dateLivraisonPrevue != null)
@@ -378,12 +412,46 @@ class CommandeDetailsDialog extends StatelessWidget {
             if (commande.description != null && commande.description!.isNotEmpty) ...[
               const SizedBox(height: 12),
               Text(
-                'Description:',
+                'Notes:',
                 style: Theme.of(context).textTheme.labelLarge,
               ),
               const SizedBox(height: 6),
               Text(commande.description ?? ''),
             ],
+            mesuresAsync.when(
+              loading: () => const Padding(
+                padding: EdgeInsets.symmetric(vertical: 12),
+                child: Center(child: CircularProgressIndicator()),
+              ),
+              error: (error, _) => Text('Erreur mesures: $error'),
+              data: (mesures) {
+                if (mesures.isEmpty) return const SizedBox.shrink();
+                final definitions = definitionsAsync.valueOrNull ?? [];
+                final definitionsById = {
+                  for (final definition in definitions) definition.id: definition,
+                };
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SizedBox(height: 12),
+                    Text(
+                      'Mesures:',
+                      style: Theme.of(context).textTheme.labelLarge,
+                    ),
+                    const SizedBox(height: 6),
+                    ...mesures.map((mesure) {
+                      final definition = definitionsById[mesure.mesureId];
+                      final nom = definition?.nom ?? mesure.mesureId;
+                      final unite = definition?.unite ?? 'cm';
+                      return _DetailRow(
+                        label: '$nom:',
+                        value: '${mesure.valeur} $unite',
+                      );
+                    }),
+                  ],
+                );
+              },
+            ),
           ],
         ),
       ),

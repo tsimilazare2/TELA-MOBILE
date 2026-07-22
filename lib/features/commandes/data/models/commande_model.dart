@@ -38,6 +38,27 @@ class CommandeModel {
   @HiveField(10)
   final String? description;
 
+  // Champs ajoutés pour la gestion intelligente des mesures.
+  // Nullables afin de rester compatibles avec les commandes
+  // enregistrées avant leur introduction.
+  @HiveField(11)
+  final String? genre;
+
+  @HiveField(12)
+  final String? categorie;
+
+  @HiveField(13)
+  final String? couleur;
+
+  @HiveField(14)
+  final int? quantite;
+
+  @HiveField(15)
+  final int? avance;
+
+  @HiveField(16)
+  final String? photoPath;
+
   CommandeModel({
     required this.id,
     required this.couturierId,
@@ -50,6 +71,12 @@ class CommandeModel {
     required this.statut,
     this.dateLivraisonPrevue,
     this.description,
+    this.genre,
+    this.categorie,
+    this.couleur,
+    this.quantite,
+    this.avance,
+    this.photoPath,
   });
 
   factory CommandeModel.fromJson(Map<String, dynamic> json) {
@@ -71,6 +98,12 @@ class CommandeModel {
               : DateTime.parse(json['dateLivraisonPrevue']))
           : null,
       description: json['description'],
+      genre: json['genre'],
+      categorie: json['categorie'],
+      couleur: json['couleur'],
+      quantite: json['quantite'],
+      avance: json['avance'],
+      photoPath: json['photoPath'],
     );
   }
 
@@ -86,6 +119,12 @@ class CommandeModel {
         'statut': statut,
         'dateLivraisonPrevue': dateLivraisonPrevue?.toIso8601String(),
         'description': description,
+        'genre': genre,
+        'categorie': categorie,
+        'couleur': couleur,
+        'quantite': quantite,
+        'avance': avance,
+        'photoPath': photoPath,
       };
 
   Commande toDomain() => Commande(
@@ -101,6 +140,12 @@ class CommandeModel {
             orElse: () => CommandeStatut.enregistree),
         dateLivraisonPrevue: dateLivraisonPrevue,
         description: description,
+        genre: genre ?? '',
+        categorie: categorie ?? '',
+        couleur: couleur ?? '',
+        quantite: quantite ?? 1,
+        avance: avance ?? 0,
+        photoPath: photoPath,
       );
 
   factory CommandeModel.fromDomain(Commande commande) => CommandeModel(
@@ -115,5 +160,11 @@ class CommandeModel {
         statut: commande.statut.name,
         dateLivraisonPrevue: commande.dateLivraisonPrevue,
         description: commande.description,
+        genre: commande.genre,
+        categorie: commande.categorie,
+        couleur: commande.couleur,
+        quantite: commande.quantite,
+        avance: commande.avance,
+        photoPath: commande.photoPath,
       );
 }

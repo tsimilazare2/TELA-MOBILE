@@ -13,6 +13,8 @@ import 'features/commandes/presentation/pages/commandes_page.dart';
 import 'features/dashboard/presentation/pages/dashboard_page.dart';
 import 'features/livraisons/data/models/livraison_model.dart';
 import 'features/livraisons/presentation/pages/livraisons_page.dart';
+import 'features/mesures/data/datasources/commande_mesure_local_datasource.dart';
+import 'features/mesures/data/datasources/referentiel_local_datasource.dart';
 import 'features/mesures/presentation/pages/mesures_page.dart';
 import 'features/notifications/presentation/pages/notifications_page.dart';
 import 'features/rendezvous/data/models/rendezvous_model.dart';
@@ -47,10 +49,24 @@ void main() async {
     await Hive.openBox<String>('session').timeout(const Duration(seconds: 5));
     await Hive.openBox<String>('settings').timeout(const Duration(seconds: 5));
     await Hive.openBox<Map>('mesures_box').timeout(const Duration(seconds: 5));
+    // Boxes du référentiel de couture (mesures dynamiques par type de vêtement).
+    await Hive.openBox<Map>(ReferentielLocalDataSourceImpl.mesuresBoxName)
+        .timeout(const Duration(seconds: 5));
+    await Hive.openBox<Map>(ReferentielLocalDataSourceImpl.coutureTypesBoxName)
+        .timeout(const Duration(seconds: 5));
+    await Hive.openBox<Map>(ReferentielLocalDataSourceImpl.tissusBoxName)
+        .timeout(const Duration(seconds: 5));
+    await Hive.openBox<Map>(ReferentielLocalDataSourceImpl.coutureMesuresBoxName)
+        .timeout(const Duration(seconds: 5));
+    await Hive.openBox<Map>(CommandeMesureLocalDataSourceImpl.boxName)
+        .timeout(const Duration(seconds: 5));
     await Hive.openBox<LivraisonModel>('livraisons_box')
         .timeout(const Duration(seconds: 5));
     final rendezvousBox = await Hive.openBox<RendezVousModel>('rendezvous_box')
         .timeout(const Duration(seconds: 5));
+
+    debugPrint('Seeding referentiel de couture...');
+    await ReferentielLocalDataSourceImpl().seedDefaultsIfEmpty();
 
     await AppointmentReminderService.instance.initialize();
 
