@@ -32,13 +32,19 @@ class CommandeModelAdapter extends TypeAdapter<CommandeModel> {
           ? DateTime.tryParse(fields[9] as String)
           : fields[9] as DateTime?,
       description: fields[10] as String?,
+      genre: fields[11] as String?,
+      categorie: fields[12] as String?,
+      couleur: fields[13] as String?,
+      quantite: fields[14] as int?,
+      avance: fields[15] as int?,
+      photoPath: fields[16] as String?,
     );
   }
 
   @override
   void write(BinaryWriter writer, CommandeModel obj) {
     writer
-      ..writeByte(11)
+      ..writeByte(17)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -60,7 +66,19 @@ class CommandeModelAdapter extends TypeAdapter<CommandeModel> {
       ..writeByte(9)
       ..write(obj.dateLivraisonPrevue)
       ..writeByte(10)
-      ..write(obj.description);
+      ..write(obj.description)
+      ..writeByte(11)
+      ..write(obj.genre)
+      ..writeByte(12)
+      ..write(obj.categorie)
+      ..writeByte(13)
+      ..write(obj.couleur)
+      ..writeByte(14)
+      ..write(obj.quantite)
+      ..writeByte(15)
+      ..write(obj.avance)
+      ..writeByte(16)
+      ..write(obj.photoPath);
   }
 
   @override

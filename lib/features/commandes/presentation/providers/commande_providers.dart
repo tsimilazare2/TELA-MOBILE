@@ -84,6 +84,12 @@ Commande createNewCommande({
   required int prix,
   DateTime? dateLivraisonPrevue,
   String? description,
+  String genre = '',
+  String categorie = '',
+  String couleur = '',
+  int quantite = 1,
+  int avance = 0,
+  String? photoPath,
 }) {
   return Commande(
     id: const Uuid().v4(),
@@ -97,5 +103,11 @@ Commande createNewCommande({
     statut: CommandeStatut.enregistree,
     dateLivraisonPrevue: dateLivraisonPrevue,
     description: description,
+    genre: genre,
+    categorie: categorie,
+    couleur: couleur,
+    quantite: quantite,
+    avance: avance,
+    photoPath: photoPath,
   );
 }
