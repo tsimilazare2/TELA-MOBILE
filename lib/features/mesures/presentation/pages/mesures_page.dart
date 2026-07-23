@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/widgets/compact_badge.dart';
+import '../../../../core/widgets/compact_list_card.dart';
 import '../../../../shared/services/local_auth_service.dart';
 import '../../../commandes/domain/entities/commande.dart';
 import '../../../commandes/presentation/providers/commande_providers.dart';
@@ -261,122 +263,134 @@ class MesureListTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Affiche seulement les essentiels sur la carte
     final essentialMeasurements = <String>[];
-    if (mesure.taille != null) essentialMeasurements.add(mesure.taille!);
+    if (mesure.taille != null) essentialMeasurements.add('Taille ${mesure.taille!}');
     if (mesure.tourPoitrine != null && essentialMeasurements.length < 2) {
       essentialMeasurements.add('Poitrine: ${mesure.tourPoitrine} cm');
     }
 
-    return Card(
-      margin: const EdgeInsets.symmetric(vertical: 6),
-      elevation: 0.5,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: Colors.grey.shade200),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final extraMeasurementCount = [
+      mesure.tourTaille,
+      mesure.tourHanche,
+      mesure.longueurVetement,
+      mesure.epaule,
+      mesure.bras,
+    ].where((value) => value != null).length;
+
+    return CompactListCard(
+      onTap: () {
+        showDialog<void>(
+          context: context,
+          builder: (_) => MesureDetailsDialog(
+            mesure: mesure,
+            clientNom: clientNom,
+            commandeLabel: commandeLabel,
+          ),
+        );
+      },
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          CircleAvatar(
+            radius: 24,
+            backgroundColor: colorScheme.primary.withOpacity(0.12),
+            child: Icon(Icons.straighten_outlined, color: colorScheme.primary),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
                         clientNom,
-                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        commandeLabel,
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: Colors.grey.shade600,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            // Affiche seulement les mesures essentielles
-            Wrap(
-              spacing: 8,
-              runSpacing: 6,
-              children: essentialMeasurements.map((measurement) {
-                return Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.primary.withOpacity(0.08),
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(
-                      color: Theme.of(context).colorScheme.primary.withOpacity(0.2),
                     ),
-                  ),
-                  child: Text(
-                    measurement,
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                );
-              }).toList(),
-            ),
-            if (essentialMeasurements.length < (
-              (mesure.tourTaille != null ? 1 : 0) +
-              (mesure.tourHanche != null ? 1 : 0) +
-              (mesure.longueurVetement != null ? 1 : 0)
-            )) ...[
-              const SizedBox(height: 8),
-              Text(
-                '+ plus de détails',
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Theme.of(context).colorScheme.primary,
-                  fontStyle: FontStyle.italic,
+                    PopupMenuButton<String>(
+                      icon: const Icon(Icons.more_vert, size: 18),
+                      onSelected: (value) {
+                        switch (value) {
+                          case 'edit':
+                            onEdit();
+                            break;
+                          case 'delete':
+                            onDelete();
+                            break;
+                        }
+                      },
+                      itemBuilder: (context) => const [
+                        PopupMenuItem<String>(
+                          value: 'edit',
+                          child: ListTile(
+                            dense: true,
+                            contentPadding: EdgeInsets.zero,
+                            leading: Icon(Icons.edit_outlined),
+                            title: Text('Modifier'),
+                          ),
+                        ),
+                        PopupMenuItem<String>(
+                          value: 'delete',
+                          child: ListTile(
+                            dense: true,
+                            contentPadding: EdgeInsets.zero,
+                            leading:
+                                Icon(Icons.delete_outline, color: Colors.red),
+                            title: Text('Supprimer'),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
-              ),
-            ],
-            const SizedBox(height: 10),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
+                const SizedBox(height: 4),
                 Text(
-                  _formatDate(mesure.dateEnregistrement),
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Colors.grey.shade500,
-                    fontSize: 10,
+                  commandeLabel,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: Colors.grey.shade700,
                   ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
                   children: [
-                    IconButton(
-                      icon: const Icon(Icons.edit, size: 18),
-                      onPressed: onEdit,
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-                      splashRadius: 16,
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.delete, size: 18, color: Colors.red),
-                      onPressed: onDelete,
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-                      splashRadius: 16,
+                    if (essentialMeasurements.isNotEmpty)
+                      ...essentialMeasurements.map(
+                        (measurement) => CompactBadge(
+                          label: measurement,
+                          icon: Icons.straighten_outlined,
+                        ),
+                      ),
+                    if (extraMeasurementCount > 0)
+                      CompactBadge(
+                        label: '+ $extraMeasurementCount détails',
+                        icon: Icons.more_horiz,
+                        backgroundColor: colorScheme.primary.withOpacity(0.08),
+                        foregroundColor: colorScheme.primary,
+                      ),
+                    CompactBadge(
+                      label: _formatDate(mesure.dateEnregistrement),
+                      icon: Icons.event_outlined,
+                      backgroundColor: Colors.grey.withOpacity(0.10),
+                      foregroundColor: Colors.grey.shade700,
                     ),
                   ],
                 ),
               ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

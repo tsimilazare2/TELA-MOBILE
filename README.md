@@ -1,62 +1,250 @@
-# TELA-MOBILE
+# TELA-Mobile
 
-Application Flutter de gestion d'un atelier de couture (clients, commandes, mesures, rendez-vous, livraisons).
+**TELA-Mobile** est une application mobile Flutter dédiée à la gestion complète d’un atelier de couture. Elle aide les couturiers à gérer leurs clients, leurs commandes, les prises de mesures, les rendez-vous, les livraisons et le suivi financier, tout en simplifiant l’organisation quotidienne de l’atelier.
 
-## Stack technique
+## Fonctionnalités principales
 
-- Flutter (Material 3)
-- Riverpod (gestion d'état)
-- Hive (stockage local)
-- Architecture par fonctionnalités (Feature First) : `lib/features/<feature>/{domain,data,presentation}`
+### Gestion des clients
 
-## Gestion intelligente des mesures
+- Création d’un client
+- Modification des informations
+- Suppression
+- Recherche rapide
+- Consultation de la fiche client
+- Historique des commandes
+- Historique des mesures
 
-Les mesures d'une commande sont **dynamiques selon le type de vêtement** : aucune mesure n'est codée en dur dans les formulaires.
+### Gestion des commandes
 
-### Fonctionnement
+Une commande contient notamment :
 
-Lors de la création d'une commande, le couturier choisit :
+- Client
+- Genre
+- Catégorie
+- Type de couture
+- Type de tissu
+- Couleur
+- Quantité
+- Prix total
+- Avance
+- Reste à payer calculé automatiquement
+- Date de création
+- Date de livraison
+- Photo du modèle
+- Notes
+- Statut de la commande
 
-1. le client ;
-2. le genre (Homme, Femme, Enfant, Mixte) ;
-3. la catégorie (Haut, Bas, Ensemble, Robe, Traditionnel) ;
-4. le type de couture (Robe, Kaba, Chemise, Pantalon, Boubou, Costume, etc.) — filtré selon le genre et la catégorie ;
-5. le type de tissu (Wax, Basin, Dentelle, etc.) ;
-6. la couleur, la quantité, le prix, l'avance (le reste est calculé), la date de livraison, la photo du modèle et des notes.
+#### Statuts disponibles
 
-Le formulaire des mesures apparaît alors automatiquement : les champs affichés sont ceux configurés pour le type de couture sélectionné (ex. Chemise → tour cou, carrure, tour poitrine, longueur manche, tour poignet).
+- En attente
+- En cours
+- Essayage
+- Terminé
+- Livré
+- Annulé
 
-### Référentiel (Hive)
+### Gestion intelligente des mesures
 
-Les données de configuration sont stockées dans des boxes Hive et **modifiables sans changer le code** :
+Contrairement aux applications classiques, **TELA-Mobile** ne possède pas de formulaire de mesures codé en dur.
 
-| Box | Contenu |
+Les mesures sont **entièrement dynamiques** selon le type de vêtement sélectionné.
+
+#### Fonctionnement
+
+Le couturier sélectionne :
+
+1. Le client
+2. Le genre
+3. La catégorie
+4. Le type de couture
+5. Le type de tissu
+
+Le formulaire de mesures est ensuite généré automatiquement.
+
+#### Exemples de vêtements
+
+**Chemise**
+
+- Tour de cou
+- Carrure
+- Tour de poitrine
+- Longueur de manche
+- Tour de poignet
+
+**Robe**
+
+- Tour de poitrine
+- Tour de taille
+- Tour de bassin
+- Carrure
+- Longueur de robe
+- Hauteur de poitrine
+- Écart poitrine
+- Longueur de manche
+
+**Pantalon**
+
+- Tour de taille
+- Tour de bassin
+- Tour de cuisse
+- Entrejambe
+- Longueur du pantalon
+
+**Boubou**
+
+- Tour de poitrine
+- Carrure
+- Longueur du boubou
+- Longueur de manche
+- Tour de bras
+
+Ce mécanisme permet d’ajouter facilement de nouveaux vêtements sans modifier le code de l’application.
+
+### Réutilisation automatique des mesures
+
+Lorsqu’un client revient à l’atelier :
+
+- les anciennes mesures sont retrouvées automatiquement ;
+- un bouton **« Réutiliser les anciennes mesures »** remplit le formulaire ;
+- le couturier modifie uniquement les mesures nécessaires.
+
+Cette fonctionnalité réduit considérablement le temps de prise de mesures.
+
+### Gestion des types de couture
+
+L’application prend en charge différents types de vêtements, notamment :
+
+- Robe
+- Kaba
+- Chemise
+- Pantalon
+- Jupe
+- Boubou
+- Retouche
+
+Les types de couture sont filtrés automatiquement selon :
+
+- le genre ;
+- la catégorie.
+
+### Gestion des tissus
+
+Le référentiel contient notamment :
+
+- Wax
+- Super Wax
+- Vlisco
+- Fancy
+- Java
+- Basin
+- Basin Riche
+- Ndop
+- Toghu
+- Dentelle
+- Autre
+
+De nouveaux tissus peuvent être ajoutés sans modifier le code.
+
+### Gestion des rendez-vous
+
+- Création
+- Modification
+- Suppression
+- Date et heure
+- Notes
+- Suivi des rendez-vous clients
+
+### Gestion des livraisons
+
+Suivi complet des livraisons :
+
+- date prévue ;
+- statut ;
+- observations ;
+- commandes livrées ;
+- commandes en attente.
+
+## Stockage local avec Hive
+
+L’application fonctionne avec Hive afin d’offrir :
+
+- un fonctionnement rapide ;
+- un accès hors connexion ;
+- une excellente performance ;
+- une architecture légère.
+
+### Boxes utilisées
+
+| Box | Description |
 | --- | --- |
-| `mesures_definitions_box` | Définitions de mesures (id, nom, unité, ordre) |
-| `couture_types_box` | Types de couture (id, nom, catégorie, genres, ordre) |
+| `clients_box` | Clients |
+| `commandes_box` | Commandes |
+| `mesures_definitions_box` | Définitions des mesures |
+| `couture_types_box` | Types de couture |
 | `tissus_box` | Types de tissus |
-| `couture_mesures_box` | Association type de couture → liste de mesures |
-| `commande_mesures_box` | Valeurs de mesures par commande (commandeId, mesureId, valeur) |
+| `couture_mesures_box` | Association type de couture → mesures |
+| `commande_mesures_box` | Valeurs des mesures d’une commande |
+| `rendezvous_box` | Rendez-vous |
+| `livraisons_box` | Livraisons |
 
-Des données par défaut sont insérées au premier lancement (`ReferentielSeedData`).
+Au premier lancement, les données de référence sont automatiquement créées grâce à `ReferentielSeedData`.
 
-### Mesures d'une commande
+## Architecture
 
-Les valeurs de mesures ne sont pas stockées dans la commande : chaque valeur est une entité `CommandeMesure` (commandeId, mesureId, valeur). À l'ouverture d'une commande, les mesures sont chargées et pré-remplies dans le formulaire, puis mises à jour dans Hive à l'enregistrement.
+Le projet suit une architecture **Feature First**.
 
-### Réutilisation des mesures
+```text
+lib/
+  core/
+    constants/
+    theme/
+    utils/
+    widgets/
 
-Si le client possède déjà des mesures enregistrées, le bouton **« Réutiliser les anciennes mesures »** pré-remplit le formulaire avec les dernières mesures connues du client ; le couturier ne modifie ensuite que ce qui est nécessaire.
+  shared/
+    services/
+    providers/
+    widgets/
 
-## Démarrage
+  features/
+    clients/
+      data/
+      domain/
+      presentation/
+    commandes/
+    mesures/
+    rendezvous/
+    livraisons/
+
+  main.dart
+```
+
+Chaque fonctionnalité est organisée en trois couches :
+
+- **Domain** : modèles métiers et logique.
+- **Data** : stockage Hive, repositories et sources de données.
+- **Presentation** : écrans, widgets et providers.
+
+## Démarrage rapide
 
 ```bash
 flutter pub get
 flutter run
 ```
 
-Pour régénérer les adapters Hive après modification des modèles annotés :
+### Régénérer les adapters Hive
+
+Après modification d’un modèle annoté, exécute :
 
 ```bash
 dart run build_runner build --delete-conflicting-outputs
 ```
+
+## Dépendances clés
+
+- Flutter
+- Riverpod
+- Hive / Hive Flutter
+- Local notifications
+- Firebase service
+

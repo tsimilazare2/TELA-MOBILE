@@ -1,6 +1,8 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/widgets/compact_badge.dart';
+import '../../../../core/widgets/compact_list_card.dart';
 import '../../../../shared/services/local_auth_service.dart';
 import '../../domain/entities/rendezvous.dart';
 import '../providers/rendezvous_providers.dart';
@@ -220,146 +222,141 @@ class RendezVousListTile extends StatelessWidget {
     }
   }
 
-  String _getStatusIcon() {
-    switch (rendezvous.statut.toLowerCase()) {
-      case 'planifie':
-        return '📅';
-      case 'confirme':
-        return '✓';
-      case 'annule':
-        return '✗';
-      case 'termine':
-        return '✓✓';
-      default:
-        return '•';
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final statusColor = _getStatutColor();
     final isUpcoming = rendezvous.dateHeure.isAfter(DateTime.now());
 
-    return Card(
-      margin: const EdgeInsets.symmetric(vertical: 6),
-      elevation: 0.5,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: Colors.grey.shade200),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    return CompactListCard(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          CircleAvatar(
+            radius: 24,
+            backgroundColor: statusColor.withOpacity(0.12),
+            child: Icon(Icons.event_available_outlined, color: statusColor),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
                         rendezvous.clientNom,
                         style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        rendezvous.description,
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: Colors.grey.shade600,
-                        ),
+                              fontWeight: FontWeight.w700,
+                            ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
-                    ],
-                  ),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                  decoration: BoxDecoration(
-                    color: statusColor.withOpacity(0.12),
-                    border: Border.all(color: statusColor.withOpacity(0.3)),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
-                    _getStatutLabel(rendezvous.statut),
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: statusColor,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 9,
                     ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                Icon(
-                  Icons.schedule,
-                  size: 14,
-                  color: isUpcoming ? Colors.orange : Colors.grey.shade600,
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    '${rendezvous.dateHeure.day.toString().padLeft(2, '0')}/${rendezvous.dateHeure.month.toString().padLeft(2, '0')}/${rendezvous.dateHeure.year} à ${rendezvous.dateHeure.hour.toString().padLeft(2, '0')}:${rendezvous.dateHeure.minute.toString().padLeft(2, '0')}',
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: isUpcoming ? Colors.orange : Colors.grey.shade600,
-                      fontWeight: isUpcoming ? FontWeight.w500 : FontWeight.normal,
+                    CompactBadge(
+                      label: _getStatutLabel(rendezvous.statut),
+                      icon: Icons.verified_outlined,
+                      backgroundColor: statusColor.withOpacity(0.10),
+                      foregroundColor: statusColor,
                     ),
-                  ),
+                  ],
                 ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                if (rendezvous.reminderDaysBefore.isNotEmpty)
-                  Text(
-                    '🔔 Rappel configuré',
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Colors.blue.shade700,
-                      fontSize: 10,
-                    ),
-                  )
-                else
-                  Text(
-                    'Pas de rappel',
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Colors.grey.shade500,
-                      fontSize: 10,
-                    ),
-                  ),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
+                const SizedBox(height: 4),
+                Text(
+                  rendezvous.description,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Colors.grey.shade700,
+                        fontWeight: FontWeight.w500,
+                      ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
                   children: [
-                    IconButton(
-                      icon: const Icon(Icons.edit, size: 18),
-                      onPressed: onEdit,
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-                      splashRadius: 16,
+                    CompactBadge(
+                      label:
+                          '${rendezvous.dateHeure.day.toString().padLeft(2, '0')}/${rendezvous.dateHeure.month.toString().padLeft(2, '0')}/${rendezvous.dateHeure.year} • ${rendezvous.dateHeure.hour.toString().padLeft(2, '0')}:${rendezvous.dateHeure.minute.toString().padLeft(2, '0')}',
+                      icon: Icons.schedule_outlined,
+                      backgroundColor: isUpcoming
+                          ? Colors.orange.withOpacity(0.10)
+                          : Colors.grey.withOpacity(0.10),
+                      foregroundColor:
+                          isUpcoming ? Colors.orange : Colors.grey.shade700,
                     ),
-                    IconButton(
-                      icon: const Icon(Icons.delete, size: 18, color: Colors.red),
-                      onPressed: onDelete,
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-                      splashRadius: 16,
+                    if (rendezvous.reminderDaysBefore.isNotEmpty)
+                      CompactBadge(
+                        label: _formatReminderSummary(rendezvous),
+                        icon: Icons.notifications_active_outlined,
+                        backgroundColor: Colors.blue.withOpacity(0.10),
+                        foregroundColor: Colors.blue,
+                      )
+                    else
+                      CompactBadge(
+                        label: 'Pas de rappel',
+                        icon: Icons.notifications_off_outlined,
+                        backgroundColor: Colors.grey.withOpacity(0.10),
+                        foregroundColor: Colors.grey.shade700,
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Text(
+                      'Créé le ${_formatDate(rendezvous.dateEnregistrement)}',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: Colors.grey.shade600,
+                          ),
+                    ),
+                    const Spacer(),
+                    PopupMenuButton<String>(
+                      icon: const Icon(Icons.more_vert, size: 18),
+                      onSelected: (value) {
+                        switch (value) {
+                          case 'edit':
+                            onEdit();
+                            break;
+                          case 'delete':
+                            onDelete();
+                            break;
+                        }
+                      },
+                      itemBuilder: (context) => const [
+                        PopupMenuItem<String>(
+                          value: 'edit',
+                          child: ListTile(
+                            dense: true,
+                            contentPadding: EdgeInsets.zero,
+                            leading: Icon(Icons.edit_outlined),
+                            title: Text('Modifier'),
+                          ),
+                        ),
+                        PopupMenuItem<String>(
+                          value: 'delete',
+                          child: ListTile(
+                            dense: true,
+                            contentPadding: EdgeInsets.zero,
+                            leading: Icon(Icons.delete_outline, color: Colors.red),
+                            title: Text('Supprimer'),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
               ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
+  }
+
+  String _formatDate(DateTime date) {
+    return '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
   }
 
   String _formatReminderSummary(RendezVous rendezvous) {
@@ -379,10 +376,10 @@ class RendezVousListTile extends StatelessWidget {
 
     final reminderTime =
         '${(rendezvous.reminderHour ?? rendezvous.dateHeure.hour).toString().padLeft(2, '0')}:${(rendezvous.reminderMinute ?? rendezvous.dateHeure.minute).toString().padLeft(2, '0')}';
-    return '🔔 Rappels: $reminderLabels à $reminderTime';
+
+    return '$reminderLabels à $reminderTime';
   }
 }
-
 class RendezVousDetailsDialog extends StatelessWidget {
   final RendezVous rendezvous;
 
@@ -394,13 +391,13 @@ class RendezVousDetailsDialog extends StatelessWidget {
   String _getStatutLabel(String statut) {
     switch (statut) {
       case 'planifie':
-        return 'Planifié';
+        return 'PlanifiÃ©';
       case 'confirme':
-        return 'Confirmé';
+        return 'ConfirmÃ©';
       case 'annule':
-        return 'Annulé';
+        return 'AnnulÃ©';
       case 'termine':
-        return 'Terminé';
+        return 'TerminÃ©';
       default:
         return statut;
     }
@@ -408,7 +405,7 @@ class RendezVousDetailsDialog extends StatelessWidget {
 
   String _formatReminderSummary(RendezVous rendezvous) {
     if (rendezvous.reminderDaysBefore.isEmpty) {
-      return 'Aucun rappel défini';
+      return 'Aucun rappel dÃ©fini';
     }
 
     final reminderLabels = rendezvous.reminderDaysBefore.map((daysBefore) {
@@ -423,7 +420,7 @@ class RendezVousDetailsDialog extends StatelessWidget {
 
     final reminderTime =
         '${(rendezvous.reminderHour ?? rendezvous.dateHeure.hour).toString().padLeft(2, '0')}:${(rendezvous.reminderMinute ?? rendezvous.dateHeure.minute).toString().padLeft(2, '0')}';
-    return '$reminderLabels à $reminderTime';
+    return '$reminderLabels Ã  $reminderTime';
   }
 
   @override
@@ -439,7 +436,7 @@ class RendezVousDetailsDialog extends StatelessWidget {
             _DetailRow(label: 'Description:', value: rendezvous.description),
             _DetailRow(
               label: 'Date et heure:',
-              value: '${rendezvous.dateHeure.day.toString().padLeft(2, '0')}/${rendezvous.dateHeure.month.toString().padLeft(2, '0')}/${rendezvous.dateHeure.year} à ${rendezvous.dateHeure.hour.toString().padLeft(2, '0')}:${rendezvous.dateHeure.minute.toString().padLeft(2, '0')}',
+              value: '${rendezvous.dateHeure.day.toString().padLeft(2, '0')}/${rendezvous.dateHeure.month.toString().padLeft(2, '0')}/${rendezvous.dateHeure.year} Ã  ${rendezvous.dateHeure.hour.toString().padLeft(2, '0')}:${rendezvous.dateHeure.minute.toString().padLeft(2, '0')}',
             ),
             _DetailRow(label: 'Statut:', value: _getStatutLabel(rendezvous.statut)),
             _DetailRow(

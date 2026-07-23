@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/widgets/compact_badge.dart';
+import '../../../../core/widgets/compact_list_card.dart';
 import '../../../commandes/domain/entities/commande.dart';
 import '../../../commandes/presentation/providers/commande_providers.dart';
 import '../../../mesures/domain/entities/mesure.dart';
@@ -269,7 +271,7 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
                           final clientRendezVous =
                               _rendezVousForClient(rendezvous, client.id);
 
-                          return GestureDetector(
+                          return CompactListCard(
                             onTap: () {
                               showDialog<void>(
                                 context: context,
@@ -282,142 +284,211 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
                                 ),
                               );
                             },
-                            child: Card(
-                              margin: const EdgeInsets.symmetric(vertical: 8),
-                              elevation: 2,
-                              child: Padding(
-                                padding: const EdgeInsets.all(16),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.spaceBetween,
-                                      children: [
-                                        Expanded(
-                                          child: Column(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            children: [
-                                              Text(
-                                                client.nom,
-                                                style: Theme.of(context)
-                                                    .textTheme
-                                                    .titleMedium
-                                                    ?.copyWith(
-                                                        fontWeight:
-                                                            FontWeight.bold),
-                                              ),
-                                              const SizedBox(height: 4),
-                                              Row(
-                                                children: [
-                                                  const Icon(Icons.phone,
-                                                      size: 16),
-                                                  const SizedBox(width: 8),
-                                                  Text(
-                                                    client.telephone,
-                                                    style: Theme.of(context)
-                                                        .textTheme
-                                                        .bodyMedium,
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                CircleAvatar(
+                                  radius: 24,
+                                  backgroundColor: Theme.of(context)
+                                      .colorScheme
+                                      .primary
+                                      .withOpacity(0.12),
+                                  child: Text(
+                                    String.fromCharCode(
+                                      client.nom.trim().isNotEmpty
+                                          ? client.nom.trim().runes.first
+                                          : 'C'.runes.first,
+                                    ).toUpperCase(),
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleMedium
+                                        ?.copyWith(
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .primary,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          Expanded(
+                                            child: Text(
+                                              client.nom,
+                                              style: Theme.of(context)
+                                                  .textTheme
+                                                  .titleSmall
+                                                  ?.copyWith(
+                                                    fontWeight:
+                                                        FontWeight.w700,
                                                   ),
-                                                ],
-                                              ),
-                                              const SizedBox(height: 4),
-                                              Row(
-                                                children: [
-                                                  const Icon(Icons.location_on,
-                                                      size: 16),
-                                                  const SizedBox(width: 8),
-                                                  Expanded(
-                                                    child: Text(
-                                                      client.adresse,
-                                                      style: Theme.of(context)
-                                                          .textTheme
-                                                          .bodySmall,
-                                                      overflow:
-                                                          TextOverflow.ellipsis,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ),
+                                          PopupMenuButton<String>(
+                                            icon: const Icon(
+                                              Icons.more_vert,
+                                              size: 18,
+                                            ),
+                                            onSelected: (value) {
+                                              switch (value) {
+                                                case 'edit':
+                                                  showDialog<void>(
+                                                    context: context,
+                                                    builder: (_) =>
+                                                        ClientFormDialog(
+                                                      initialClient: client,
+                                                      onSave: (
+                                                        nom,
+                                                        telephone,
+                                                        adresse,
+                                                      ) {
+                                                        final updated =
+                                                            client.copyWith(
+                                                          nom: nom,
+                                                          telephone: telephone,
+                                                          adresse: adresse,
+                                                        );
+                                                        ref.read(
+                                                          updateClientProvider(
+                                                                  updated)
+                                                              .future,
+                                                        );
+                                                      },
                                                     ),
+                                                  );
+                                                  break;
+                                                case 'delete':
+                                                  _showDeleteDialog(
+                                                    context,
+                                                    client,
+                                                  );
+                                                  break;
+                                              }
+                                            },
+                                            itemBuilder: (context) => [
+                                              const PopupMenuItem<String>(
+                                                value: 'edit',
+                                                child: ListTile(
+                                                  dense: true,
+                                                  contentPadding:
+                                                      EdgeInsets.zero,
+                                                  leading:
+                                                      Icon(Icons.edit_outlined),
+                                                  title: Text('Modifier'),
+                                                ),
+                                              ),
+                                              const PopupMenuItem<String>(
+                                                value: 'delete',
+                                                child: ListTile(
+                                                  dense: true,
+                                                  contentPadding:
+                                                      EdgeInsets.zero,
+                                                  leading: Icon(
+                                                    Icons.delete_outline,
+                                                    color: Colors.red,
                                                   ),
-                                                ],
+                                                  title: Text('Supprimer'),
+                                                ),
                                               ),
                                             ],
                                           ),
-                                        ),
-                                        Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.end,
-                                          children: [
-                                            IconButton(
-                                              icon: const Icon(Icons.edit),
-                                              onPressed: () {
-                                                showDialog<void>(
-                                                  context: context,
-                                                  builder: (_) =>
-                                                      ClientFormDialog(
-                                                    initialClient: client,
-                                                    onSave: (nom, telephone,
-                                                        adresse) {
-                                                      final updated =
-                                                          client.copyWith(
-                                                        nom: nom,
-                                                        telephone: telephone,
-                                                        adresse: adresse,
-                                                      );
-                                                      ref.read(
-                                                        updateClientProvider(
-                                                                updated)
-                                                            .future,
-                                                      );
-                                                    },
+                                        ],
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Row(
+                                        children: [
+                                          Icon(
+                                            Icons.phone_outlined,
+                                            size: 14,
+                                            color: Colors.grey.shade600,
+                                          ),
+                                          const SizedBox(width: 6),
+                                          Expanded(
+                                            child: Text(
+                                              client.telephone,
+                                              style: Theme.of(context)
+                                                  .textTheme
+                                                  .bodySmall
+                                                  ?.copyWith(
+                                                    color:
+                                                        Colors.grey.shade700,
                                                   ),
-                                                );
-                                              },
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
                                             ),
-                                            IconButton(
-                                              icon: const Icon(Icons.delete,
-                                                  color: Colors.red),
-                                              onPressed: () {
-                                                _showDeleteDialog(
-                                                    context, client);
-                                              },
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Row(
+                                        children: [
+                                          Icon(
+                                            Icons.location_on_outlined,
+                                            size: 14,
+                                            color: Colors.grey.shade600,
+                                          ),
+                                          const SizedBox(width: 6),
+                                          Expanded(
+                                            child: Text(
+                                              client.adresse,
+                                              style: Theme.of(context)
+                                                  .textTheme
+                                                  .bodySmall
+                                                  ?.copyWith(
+                                                    color:
+                                                        Colors.grey.shade600,
+                                                  ),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
                                             ),
-                                          ],
-                                        ),
-                                      ],
-                                    ),
-                                    const SizedBox(height: 12),
-                                    Wrap(
-                                      spacing: 16,
-                                      children: [
-                                        _InfoChip(
-                                          icon: Icons.receipt_long,
-                                          label: 'Commandes',
-                                          count: clientCommandes.length,
-                                        ),
-                                        _InfoChip(
-                                          icon: Icons.straighten,
-                                          label: 'Mesures',
-                                          count: clientMesures.length,
-                                        ),
-                                        _InfoChip(
-                                          icon: Icons.event_available,
-                                          label: 'Rendez-vous',
-                                          count: clientRendezVous.length,
-                                        ),
-                                      ],
-                                    ),
-                                    const SizedBox(height: 8),
-                                    Text(
-                                      'Enregistré le ${_formatDate(client.dateEnregistrement)}',
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .bodySmall
-                                          ?.copyWith(
-                                              color: Colors.grey.shade600),
-                                    ),
-                                  ],
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 10),
+                                      Wrap(
+                                        spacing: 8,
+                                        runSpacing: 8,
+                                        children: [
+                                          CompactBadge(
+                                            label:
+                                                '${clientCommandes.length} commandes',
+                                            icon: Icons.receipt_long_outlined,
+                                          ),
+                                          CompactBadge(
+                                            label:
+                                                '${clientMesures.length} mesures',
+                                            icon: Icons.straighten_outlined,
+                                          ),
+                                          CompactBadge(
+                                            label:
+                                                '${clientRendezVous.length} rendez-vous',
+                                            icon:
+                                                Icons.event_available_outlined,
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 8),
+                                      Text(
+                                        'Enregistré le ${_formatDate(client.dateEnregistrement)}',
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .bodySmall
+                                            ?.copyWith(
+                                              color: Colors.grey.shade600,
+                                            ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
-                              ),
+                              ],
                             ),
                           );
                         },
@@ -570,43 +641,6 @@ class ClientDetailsDialog extends StatelessWidget {
           child: const Text('Fermer'),
         ),
       ],
-    );
-  }
-}
-
-/// Widget affichant un compteur d'informations avec icône et label
-class _InfoChip extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final int count;
-
-  const _InfoChip({
-    required this.icon,
-    required this.label,
-    required this.count,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 16),
-          const SizedBox(width: 6),
-          Text(
-            '$label: $count',
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  fontWeight: FontWeight.w500,
-                ),
-          ),
-        ],
-      ),
     );
   }
 }

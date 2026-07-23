@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../../core/widgets/compact_badge.dart';
+import '../../../../core/widgets/compact_list_card.dart';
 import 'package:tela/shared/services/local_auth_service.dart';
 import '../../domain/entities/livraison.dart';
 import '../providers/livraison_providers.dart';
@@ -177,28 +180,146 @@ class LivraisonListTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      child: ListTile(
-        title: Text(
-            '${livraison.clientNom} - ${_getStatutLabel(livraison.statut)}'),
-        subtitle: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-                'Date: ${livraison.dateLivraison.day}/${livraison.dateLivraison.month}/${livraison.dateLivraison.year}'),
-            if (livraison.notes != null && livraison.notes!.isNotEmpty)
-              Text('Notes: ${livraison.notes}'),
-          ],
-        ),
-        isThreeLine: livraison.notes != null && livraison.notes!.isNotEmpty,
-        trailing: PopupMenuButton(
-          itemBuilder: (context) => [
-            PopupMenuItem(onTap: onEdit, child: const Text('Modifier')),
-            PopupMenuItem(onTap: onDelete, child: const Text('Supprimer')),
-          ],
-        ),
+    final statusColor = _getStatutColor(livraison.statut);
+
+    return CompactListCard(
+      onTap: onEdit,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          CircleAvatar(
+            radius: 24,
+            backgroundColor: statusColor.withOpacity(0.12),
+            child: Icon(Icons.local_shipping_outlined, color: statusColor),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        livraison.clientNom,
+                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    CompactBadge(
+                      label: _getStatutLabel(livraison.statut),
+                      icon: Icons.local_offer_outlined,
+                      backgroundColor: statusColor.withOpacity(0.10),
+                      foregroundColor: statusColor,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    CompactBadge(
+                      label:
+                          '${livraison.dateLivraison.day.toString().padLeft(2, '0')}/${livraison.dateLivraison.month.toString().padLeft(2, '0')}/${livraison.dateLivraison.year}',
+                      icon: Icons.event_outlined,
+                    ),
+                    if (livraison.notes != null && livraison.notes!.isNotEmpty)
+                      CompactBadge(
+                        label: 'Note ajoutée',
+                        icon: Icons.sticky_note_2_outlined,
+                        backgroundColor: Colors.orange.withOpacity(0.10),
+                        foregroundColor: Colors.orange,
+                      )
+                    else
+                      CompactBadge(
+                        label: 'Sans note',
+                        icon: Icons.notes_outlined,
+                        backgroundColor: Colors.grey.withOpacity(0.10),
+                        foregroundColor: Colors.grey.shade700,
+                      ),
+                  ],
+                ),
+                if (livraison.notes != null && livraison.notes!.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    livraison.notes!,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: Colors.grey.shade600,
+                        ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Text(
+                      'Touchez pour modifier',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: Colors.grey.shade600,
+                          ),
+                    ),
+                    const Spacer(),
+                    PopupMenuButton<String>(
+                      icon: const Icon(Icons.more_vert, size: 18),
+                      onSelected: (value) {
+                        switch (value) {
+                          case 'edit':
+                            onEdit();
+                            break;
+                          case 'delete':
+                            onDelete();
+                            break;
+                        }
+                      },
+                      itemBuilder: (context) => const [
+                        PopupMenuItem<String>(
+                          value: 'edit',
+                          child: ListTile(
+                            dense: true,
+                            contentPadding: EdgeInsets.zero,
+                            leading: Icon(Icons.edit_outlined),
+                            title: Text('Modifier'),
+                          ),
+                        ),
+                        PopupMenuItem<String>(
+                          value: 'delete',
+                          child: ListTile(
+                            dense: true,
+                            contentPadding: EdgeInsets.zero,
+                            leading:
+                                Icon(Icons.delete_outline, color: Colors.red),
+                            title: Text('Supprimer'),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
+  }
+
+  Color _getStatutColor(String statut) {
+    switch (statut) {
+      case 'en_attente':
+        return Colors.orange;
+      case 'en_cours':
+        return Colors.blue;
+      case 'livree':
+        return Colors.green;
+      case 'annulee':
+        return Colors.red;
+      default:
+        return Colors.grey;
+    }
   }
 }

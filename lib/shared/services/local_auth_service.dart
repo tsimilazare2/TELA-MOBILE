@@ -147,6 +147,85 @@ class LocalAuthService {
     }
   }
 
+  static Future<void> updateCurrentCouturier({
+    required String nom,
+    required String email,
+    required String telephone,
+    String? motDePasse,
+  }) async {
+    try {
+      final box = Hive.box<String>(_couturiersBoxName);
+      final currentEmail = currentUser;
+      final currentId = currentCouturierId;
+
+      if (currentEmail == null || currentId == null) {
+        throw Exception('Aucun compte couturier connecté');
+      }
+
+      final currentKey = _normalizeEmail(currentEmail);
+      final raw = box.get(currentKey);
+      if (raw == null) {
+        throw Exception('Compte introuvable');
+      }
+
+      final existing = jsonDecode(raw) as Map<String, dynamic>;
+      final trimmedNom = nom.trim();
+      final normalizedEmail = _normalizeEmail(email);
+      final trimmedTelephone = telephone.trim();
+      final trimmedPassword = motDePasse?.trim();
+
+      if (trimmedNom.isEmpty) {
+        throw Exception('Le nom est obligatoire');
+      }
+      if (normalizedEmail.isEmpty) {
+        throw Exception('L\'e-mail est obligatoire');
+      }
+      if (trimmedTelephone.isEmpty) {
+        throw Exception('Le téléphone est obligatoire');
+      }
+      if (trimmedPassword != null && trimmedPassword.isNotEmpty && trimmedPassword.length < 6) {
+        throw Exception('Le mot de passe doit contenir au moins 6 caractères');
+      }
+
+      if (normalizedEmail != currentKey && box.containsKey(normalizedEmail)) {
+        throw Exception('Un compte existe déjà avec cet e-mail');
+      }
+
+      for (final key in box.keys) {
+        if (key.toString() == currentKey) continue;
+
+        final otherRaw = box.get(key);
+        if (otherRaw == null) continue;
+
+        final other = jsonDecode(otherRaw) as Map<String, dynamic>;
+        if ((other['telephone'] as String? ?? '').trim() == trimmedTelephone) {
+          throw Exception('Ce numéro de téléphone est déjà utilisé');
+        }
+      }
+
+      final payload = <String, dynamic>{
+        'idCouturier': existing['idCouturier'] ?? currentId,
+        'nom': trimmedNom,
+        'email': normalizedEmail,
+        'telephone': trimmedTelephone,
+        'motDePasse': trimmedPassword?.isNotEmpty == true
+            ? trimmedPassword
+            : (existing['motDePasse'] as String? ?? ''),
+      };
+
+      if (normalizedEmail != currentKey) {
+        await box.delete(currentKey);
+      }
+
+      await box.put(normalizedEmail, jsonEncode(payload));
+      await _setSession(normalizedEmail, payload['idCouturier'] as String);
+      debugPrint('✓ Couturier mis à jour: $normalizedEmail');
+    } catch (e) {
+      if (e is Exception) rethrow;
+      throw Exception('Erreur d\'accès aux données: $e');
+    }
+  }
+
   static Future<void> signOut() async {
     try {
       final sessionBox = Hive.box<String>(_sessionBox);

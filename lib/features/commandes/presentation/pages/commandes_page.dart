@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/widgets/compact_badge.dart';
+import '../../../../core/widgets/compact_list_card.dart';
 import '../../../mesures/presentation/providers/commande_mesure_providers.dart';
 import '../../../mesures/presentation/providers/referentiel_providers.dart';
 import '../../domain/entities/commande.dart';
@@ -212,155 +214,191 @@ class CommandeListTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final statusColor = _getStatusColor();
-    
-    return Card(
-      margin: const EdgeInsets.symmetric(vertical: 6),
-      elevation: 0.5,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: Colors.grey.shade200),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+
+    return CompactListCard(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          CircleAvatar(
+            radius: 24,
+            backgroundColor: statusColor.withOpacity(0.12),
+            child: Icon(Icons.content_cut, color: statusColor),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
                         commande.clientNom,
                         style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        commande.typeCouture,
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: Colors.grey.shade600,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                  decoration: BoxDecoration(
-                    color: statusColor.withOpacity(0.12),
-                    border: Border.all(color: statusColor.withOpacity(0.3)),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
-                    commande.statut.name.toUpperCase(),
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: statusColor,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 9,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Tissu',
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Colors.grey.shade500,
-                        fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                            ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                    Text(
-                      commande.tissu,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    CompactBadge(
+                      label: _getStatusLabel(),
+                      icon: Icons.local_offer_outlined,
+                      backgroundColor: statusColor.withOpacity(0.10),
+                      foregroundColor: statusColor,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  commande.typeCouture,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Colors.grey.shade700,
                         fontWeight: FontWeight.w500,
                       ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      'Prix',
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Colors.grey.shade500,
-                        fontSize: 10,
-                      ),
-                    ),
-                    Text(
-                      '${commande.prix} FCFA',
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        fontWeight: FontWeight.w600,
-                        color: Theme.of(context).colorScheme.primary,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  _formatDate(commande.date),
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Colors.grey.shade500,
-                    fontSize: 10,
+                if (commande.genre.isNotEmpty || commande.categorie.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    [
+                      if (commande.genre.isNotEmpty) commande.genre,
+                      if (commande.categorie.isNotEmpty) commande.categorie,
+                    ].join(' • '),
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: Colors.grey.shade600,
+                        ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                ),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
+                ],
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
                   children: [
-                    IconButton(
-                      icon: const Icon(Icons.edit, size: 18),
-                      onPressed: onEdit,
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-                      splashRadius: 16,
+                    CompactBadge(
+                      label: commande.tissu,
+                      icon: Icons.texture_outlined,
                     ),
-                    IconButton(
-                      icon: const Icon(Icons.delete, size: 18, color: Colors.red),
-                      onPressed: onDelete,
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-                      splashRadius: 16,
+                    CompactBadge(
+                      label: '${commande.prix} FCFA',
+                      icon: Icons.payments_outlined,
+                      backgroundColor: Theme.of(context)
+                          .colorScheme
+                          .primary
+                          .withOpacity(0.08),
+                      foregroundColor: Theme.of(context).colorScheme.primary,
+                    ),
+                    if (commande.reste <= 0)
+                      CompactBadge(
+                        label: 'Soldée',
+                        icon: Icons.check_circle_outline,
+                        backgroundColor: Colors.green.withOpacity(0.10),
+                        foregroundColor: Colors.green,
+                      )
+                    else
+                      CompactBadge(
+                        label: 'Reste ${commande.reste} FCFA',
+                        icon: Icons.account_balance_wallet_outlined,
+                        backgroundColor: Colors.orange.withOpacity(0.10),
+                        foregroundColor: Colors.orange,
+                      ),
+                    if (commande.dateLivraisonPrevue != null)
+                      CompactBadge(
+                        label: _formatDate(commande.dateLivraisonPrevue!),
+                        icon: Icons.event_available_outlined,
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Icon(
+                      Icons.schedule_outlined,
+                      size: 14,
+                      color: Colors.grey.shade600,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      _formatDate(commande.date),
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: Colors.grey.shade600,
+                          ),
+                    ),
+                    const Spacer(),
+                    PopupMenuButton<String>(
+                      icon: const Icon(Icons.more_vert, size: 18),
+                      onSelected: (value) {
+                        switch (value) {
+                          case 'edit':
+                            onEdit();
+                            break;
+                          case 'delete':
+                            onDelete();
+                            break;
+                        }
+                      },
+                      itemBuilder: (context) => const [
+                        PopupMenuItem<String>(
+                          value: 'edit',
+                          child: ListTile(
+                            dense: true,
+                            contentPadding: EdgeInsets.zero,
+                            leading: Icon(Icons.edit_outlined),
+                            title: Text('Modifier'),
+                          ),
+                        ),
+                        PopupMenuItem<String>(
+                          value: 'delete',
+                          child: ListTile(
+                            dense: true,
+                            contentPadding: EdgeInsets.zero,
+                            leading: Icon(Icons.delete_outline,
+                                color: Colors.red),
+                            title: Text('Supprimer'),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
               ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 
   Color _getStatusColor() {
-    switch (commande.statut.name) {
-      case 'pending':
+    switch (commande.statut) {
+      case CommandeStatut.enregistree:
         return Colors.orange;
-      case 'in_progress':
+      case CommandeStatut.enCours:
         return Colors.blue;
-      case 'completed':
+      case CommandeStatut.terminee:
         return Colors.green;
-      case 'cancelled':
+      case CommandeStatut.livree:
+        return Colors.teal;
+      case CommandeStatut.annulee:
         return Colors.red;
-      default:
-        return Colors.grey;
+    }
+  }
+
+  String _getStatusLabel() {
+    switch (commande.statut) {
+      case CommandeStatut.enregistree:
+        return 'Enregistrée';
+      case CommandeStatut.enCours:
+        return 'En cours';
+      case CommandeStatut.terminee:
+        return 'Terminée';
+      case CommandeStatut.livree:
+        return 'Livrée';
+      case CommandeStatut.annulee:
+        return 'Annulée';
     }
   }
 

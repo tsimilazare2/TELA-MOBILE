@@ -68,6 +68,21 @@ class AuthSessionController extends StateNotifier<AuthSessionState> {
     refresh();
   }
 
+  Future<void> updateProfile({
+    required String nom,
+    required String email,
+    required String telephone,
+    String? motDePasse,
+  }) async {
+    await LocalAuthService.updateCurrentCouturier(
+      nom: nom,
+      email: email,
+      telephone: telephone,
+      motDePasse: motDePasse,
+    );
+    refresh();
+  }
+
   Future<void> signOut() async {
     await LocalAuthService.signOut();
     state = const AuthSessionState.signedOut();
